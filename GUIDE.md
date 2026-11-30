@@ -217,7 +217,9 @@ Test-Path vendor\ALIFE-MM32\tools\cansimple_uart.py
 
 1. Воткнуть ESP32 в USB.
 2. Диспетчер устройств → **Порты (COM и LPT)**.
-3. Найти `USB Serial Device (COMx)` / `USB JTAG/serial debug unit (COMx)`.
+3. Найти `USB Serial Device (COMx)` (нативный порт) или
+   `USB-Enhanced-SERIAL CH343 (COMx)` / `Silicon Labs CP210x (COMx)`
+   (порт преобразователя). Подходит любой — мост слушает оба.
 
 Или:
 
@@ -281,13 +283,18 @@ python vendor\ALIFE-MM32\tools\mm32flash.py firmware\pinfinder-2026-11-22.bin --
 
 ```powershell
 cd esp32\bridge
-pio run -t upload
+pio run -t upload --upload-port COM3
 cd ..\..
 ```
 
 - Плата: `esp32-s3-devkitc-1`, Arduino, native USB CDC.
 - Если PlatformIO не находит порт — зажать **BOOT**, воткнуть USB, отпустить.
-- Порт для загрузки — тот же COM, что потом использует Python.
+- У ESP32-S3 обычно **два USB-разъёма**: нативный (прямо в чип) и через
+  преобразователь CH343/CP2102. Мост обслуживает **оба**: нативный через
+  `Serial` (CDC), преобразователь через `Serial0` (UART0, GPIO43/44).
+  Так что COM-порт может быть любой из двух.
+- Прошивать можно через любой из них; через преобразователь даже надёжнее
+  (это его штатная работа).
 
 ### 5.2 Loopback (проверка моста без платы MM32)
 
@@ -311,6 +318,10 @@ python scripts\serial_probe.py COM4 --send "ping" --seconds 3
 - `4` секунды — native USB после прошивки/перезагрузки.
 
 Если скрипт пишет «no answer» — первым делом увеличить `--boot-delay`.
+
+На порту **преобразователя** при открытии видно загрузочный лог ESP32
+(`ESP-ROM:esp32s3...`). Это нормально: парсер протокола пропускает всё, что не
+является валидным кадром.
 
 ---
 
