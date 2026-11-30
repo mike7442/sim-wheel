@@ -156,9 +156,12 @@ https://vjoy.pro/download/#win11-signed-track
 После установки:
 
 1. Открыть **vJoyConf**.
-2. Устройство **1**: включить ось **X** (остальные по желанию), **Enable FFB**.
+2. Устройство **1**: включить оси **X**, **Y**, **Z**, **Enable FFB**.
 3. Кнопки можно оставить 0.
 4. Apply.
+
+Оси: **X** — руль, **Y** — газ, **Z** — тормоз. Если включить только X, скрипт
+будет писать газ/тормоз в никуда и один раз предупредит об этом.
 
 Проверка (уже делали в 2.2):
 
@@ -621,6 +624,48 @@ joy.cpl
 механики нет, оставить 900. Когда появится упор — померить реальный ход
 (например, 540) и поставить его, иначе игра будет видеть «недокрут».
 
+### 12.4 Педали (газ и тормоз)
+
+Два потенциометра на ESP32:
+
+| Педаль | Пин ESP32 | Ось vJoy |
+|---|---|---|
+| Газ | **GPIO4** | **Y** |
+| Тормоз | **GPIO5** | **Z** |
+
+Крайние выводы потенциометра — на **3V3** и **GND**, средний (ползунок) — на
+пин. Питание только 3.3 В, **не 42 В**.
+
+`vjoy_ffb.py` читает педали из того же COM-порта, что и плату, и пишет их в
+vJoy. Отдельного устройства не нужно. Проверка без игры:
+
+```powershell
+python scripts\vjoy_ffb.py --port COMx --dry-run --boot-delay 4 --timeout 1.0
+```
+
+`COMx` — твой порт ESP32 (нативный или CH343; см. шаг 5).
+
+В строке раз в секунду будет `thr` и `brk` — это уже значения vJoy (0…32767).
+Нажать газ/тормоз — числа должны меняться.
+
+Затем `joy.cpl` → свойства vJoy Device: **Y** и **Z** должны ходить. Если
+педаль в покое стоит на максимуме, а при нажатии уходит в 0 — добавить
+`--invert-throttle` или `--invert-brake`.
+
+В DR2 назначить:
+
+- руль — **ось X**;
+- газ — **ось Y**;
+- тормоз — **ось Z**.
+
+Порядок педалей в игре не важен: если газ и тормоз перепутаны, поменять
+`--throttle-axis` и `--brake-axis` (например, `--throttle-axis Z
+--brake-axis Y`). Если педали не нужны, `--no-pedals`.
+
+> Педали идут через тот же мост, что и команды мотору. Если педали работают, а
+> плата перестала отвечать — это не педали: проверь питание платы (E-stop) и
+> UART-провода. Так уже было: ESP32 жив, педали идут, а MM32 обесточена.
+
 ---
 
 ## 13. FFB из Dirt Rally 2.0
@@ -648,8 +693,11 @@ python scripts\vjoy_ffb.py --dry-run --boot-delay 4 --timeout 1.0
 Затем:
 
 1. Запустить DR2.
-2. Настройки → Управление → назначить руль на **ось X** устройства vJoy.
-3. Пройти калибровку руля.
+2. Настройки → Управление → назначить:
+   - руль — **ось X** устройства vJoy;
+   - газ — **ось Y**;
+   - тормоз — **ось Z**.
+3. Пройти калибровку руля и педалей.
 4. Включить **Force Feedback** в настройках игры.
 5. Зайти в **заезд** (в меню сила = 0, это нормально).
 
@@ -706,10 +754,15 @@ python scripts\vjoy_ffb.py --max-torque 0.4 --max-iq-a 3.0 --max-bus-a 3.0 --boo
 | `--range-deg` | 900 | градусов на полный ход оси | под реальную механику |
 | `--invert-axis` | — | направление оси | если игра крутит наоборот |
 | `--invert-torque` | — | направление момента | если тянет от поворота |
+| `--throttle-axis` | Y | ось vJoy для газа | если газ на другой оси |
+| `--brake-axis` | Z | ось vJoy для тормоза | если тормоз на другой оси |
+| `--invert-throttle` | — | перевернуть газ | если в покое максимум |
+| `--invert-brake` | — | перевернуть тормоз | если в покое максимум |
+| `--no-pedals` | — | не читать педали | для проверки только руля |
 
 ### 14.1 Частота и задержка
 
-Цикл сейчас ~61–64 Гц, игра шлёт 100 Гц. Значит:
+Цикл сейчас ~45–60 Гц (зависит от порта и нагрузки), игра шлёт 100 Гц. Значит:
 
 - задержка ~15 мс;
 - часть кадров FFB теряется, применяется последний.
@@ -785,7 +838,7 @@ python -m pip install pyserial pyvjoyffb platformio pyocd
 winget install --id Git.Git -e
 winget install --id ezwinports.make -e
 # Arm GNU 14.2 -> C:\tools\arm-14.2
-# vJoy 2.2.2.0 signed fork + vJoyConf: X, FFB
+# vJoy 2.2.2.0 signed fork + vJoyConf: X, Y, Z, FFB
 
 # --- проект ---
 git clone https://github.com/mike7442/sim-wheel.git
@@ -810,8 +863,8 @@ python scripts\pf.py --boot-delay 4 --export config\board.json
 python vendor\ALIFE-MM32\tools\mm32flash.py vendor\ALIFE-MM32\HoverBoardMindMotion\build\spin05\hoverboard.bin
 
 # --- ESP32 мост ---
-cd esp32\bridge; pio run -t upload; cd ..\..
-python scripts\serial_probe.py COM4 --send "ping" --seconds 3
+cd esp32\bridge; pio run -t upload --upload-port COMx; cd ..\..
+python scripts\serial_probe.py COMx --send "ping" --seconds 3
 
 # --- проверки ---
 python scripts\persist.py --boot-delay 4 --show
@@ -825,4 +878,9 @@ python scripts\torque.py --boot-delay 4 --torque 0.1 --torque -0.1 --seconds 2
 python scripts\vjoy_wheel.py --boot-delay 4 --timeout 1.0
 python scripts\vjoy_ffb.py --dry-run --boot-delay 4 --timeout 1.0
 python scripts\vjoy_ffb.py --max-torque 0.2 --max-iq-a 2.0 --max-bus-a 2.0 --boot-delay 4 --timeout 1.0
+
+# --- педали (газ Y, тормоз Z) ---
+python scripts\vjoy_ffb.py --dry-run --boot-delay 4 --timeout 1.0
+python scripts\vjoy_ffb.py --invert-brake          # если тормоз в покое на максимуме
+python scripts\vjoy_ffb.py --throttle-axis Z --brake-axis Y   # если перепутаны
 ```

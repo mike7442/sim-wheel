@@ -11,6 +11,7 @@
 - [ ] предзаряд (резистор/XT90-S) на 42 В
 - [ ] земля ST-Link соединена с землёй платы
 - [ ] PinFinder — только 24 В, лимит 2 А
+- [ ] педали: потенциометры на 3V3/GND, ползунки на GPIO4/GPIO5, **не 42 В**
 
 ## Софт
 
@@ -21,7 +22,7 @@
 - [ ] `C:\tools\arm-14.2\bin\arm-none-eabi-gcc.exe --version` → 14.2.1
 - [ ] `make --version`, `bash --version` работают
 - [ ] `pio --version`
-- [ ] vJoyConf: устройство 1, ось X, **Enable FFB**
+- [ ] vJoyConf: устройство 1, оси **X, Y, Z**, **Enable FFB**
 - [ ] `vendor\ALIFE-MM32` склонирован (`fetch_vendor.ps1`)
 
 ## Плата
@@ -35,7 +36,7 @@
 ## Связь
 
 - [ ] loopback 17↔16 пройден, перемычка **снята**
-- [ ] `serial_probe.py COM4 --send "ping"` → эхо
+- [ ] `serial_probe.py COMx --send "ping"` → эхо (свой порт)
 - [ ] `--boot-delay 4` используется везде
 - [ ] один процесс на vJoy
 
@@ -57,7 +58,8 @@
 ## Игра
 
 - [ ] `vjoy_wheel.py` → ось X ходит в `joy.cpl`
-- [ ] в игре руль назначен на ось X, калибровка пройдена
+- [ ] `vjoy_ffb.py --dry-run` → `thr`/`brk` меняются, Y/Z ходят в `joy.cpl`
+- [ ] в игре руль на X, газ на Y, тормоз на Z, калибровка пройдена
 - [ ] FFB в игре включён
 - [ ] `vjoy_ffb.py --dry-run` → `ffb` меняется в заезде
 - [ ] `vjoy_ffb.py --max-torque 0.2` → момент есть, знак правильный
