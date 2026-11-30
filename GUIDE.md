@@ -817,6 +817,16 @@ python vendor\ALIFE-MM32\tools\mm32flash.py firmware\before-original.bin
 Это оригинальный дамп платы до всех изменений. Конфиг при этом тоже вернётся
 к заводскому — дальше шаг 6 (PinFinder) заново.
 
+### 15.5 Нужно показать руль на другом ноуте
+
+Готовая демо-папка (один `.py`, `run.bat`, README — без `vendor/`, без
+PlatformIO и без тулчейна):
+
+https://github.com/mike7442/wheel/tree/main/demo
+
+Копируется целиком, `run.bat` сам ставит `pyserial` и `pyvjoyffb`. Требования
+те же: Python 3.11 и vJoy-форк с FFB (оси X/Y/Z).
+
 ---
 
 ## 16. Что дальше (ещё не сделано)
